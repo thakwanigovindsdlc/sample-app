@@ -32,3 +32,24 @@ flowchart LR
     ASB --> Payment[PaymentService Worker]
     ASB --> Inventory[InventoryService Worker]
 ```
+
+## Messaging & Broker Contract (Azure Service Bus)
+* **Namespace / SKU:** `sb-ecommerce-prod` (Standard Tier — required for Topics/Subscriptions)
+* **Topic Name:** `sbt-orders` (Enable Duplicate Detection: `10 minutes` window using `MessageId`)
+* **Subscriptions & Routing Rules:**
+  * `sub-payment-cancel` — SQL Filter: `EventType = 'OrderCancelled.v1'` (`MaxDeliveryCount: 10`, Lock Duration: `1 min`)
+  * `sub-inventory-cancel` — SQL Filter: `EventType = 'OrderCancelled.v1'` (`MaxDeliveryCount: 10`, Lock Duration: `1 min`)
+* **Dead-Letter Queue (DLQ) Strategy:** Poison messages move to `$DeadLetterQueue` after 10 failed retries and trigger an Azure Monitor alert to the On-Call Ops channel.
+* **Event JSON Contract (`OrderCancelled.v1`):**
+  ```json
+  {
+    "eventId": "evt_778899",
+    "eventType": "OrderCancelled.v1",
+    "occurredAtUtc": "2026-12-14T10:30:00Z",
+    "data": {
+      "orderId": "ord_987",
+      "customerId": "cust_12",
+      "refundAmount": 1499.00,
+      "currency": "INR"
+    }
+  }
