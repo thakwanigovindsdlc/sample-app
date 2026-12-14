@@ -77,19 +77,6 @@ Insert event row inside the same SQL transaction as the `Orders` status update:
 * `CancelOrder_WhenStatusIsShipped_ThrowsOrderAlreadyShippedConflict`
 * `CancelOrder_WhenDuplicateIdempotencyKey_ReturnsCached202WithoutDuplicateEvent`
 
-## 1. HLD System Architecture Diagram
-
-```mermaid
-flowchart LR
-    Portal[Customer Web Portal] -->|POST /cancel| APIM[API Gateway]
-    APIM --> OrderAPI[OrderService API]
-    OrderAPI -->|Read and Write| OrdersDB[(OrdersDb)]
-    Reporting[ReportingService Batch] -.->|Shared DB Warning| OrdersDB
-    OrderAPI -->|OrderCancelledEvent| ASB[[Azure Service Bus]]
-    ASB --> Payment[PaymentService Worker]
-    ASB --> Inventory[InventoryService Worker]
-```
-
 ## LLD Sequence Flow Diagram
 
 ```mermaid
