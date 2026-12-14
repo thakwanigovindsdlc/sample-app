@@ -18,14 +18,17 @@
 
 ## 3. Architectural Warnings (Automated Catalog Guardrails)
 * ⚠️ **SHARED DATABASE WARNING:** `OrderService.Api` and `ReportingService.Batch` both read/write directly to `OrdersDb.dbo.Orders`. Changing the `Status` enum values without updating `ReportingService` will break nightly reconciliation jobs.
+* ⚠️ **IDEMPOTENCY REQUIREMENT:** `PaymentService.Worker` must check `RefundTransactionId` before calling the payment gateway to prevent duplicate refunds on Service Bus retries.
 
+## System Architecture Diagram
+
+```mermaid
 flowchart LR
     Portal[Customer Web Portal] -->|POST /cancel| APIM[API Gateway]
-    APIM --> OrderAPI[OrderService.Api]
-    OrderAPI -->|Read/Write| OrdersDB[(OrdersDb)]
-    Reporting[ReportingService.Batch] -.->|Shared DB Warning| OrdersDB
+    APIM --> OrderAPI[OrderService API]
+    OrderAPI -->|Read and Write| OrdersDB[(OrdersDb)]
+    Reporting[ReportingService Batch] -.->|Shared DB Warning| OrdersDB
     OrderAPI -->|OrderCancelledEvent| ASB[[Azure Service Bus]]
-    ASB --> Payment[PaymentService.Worker]
-    ASB --> Inventory[InventoryService.Worker]
-
-* ⚠️ **IDEMPOTENCY REQUIREMENT:** `PaymentService.Worker` must check `RefundTransactionId` before calling the payment gateway to prevent duplicate refunds on Service Bus retries.
+    ASB --> Payment[PaymentService Worker]
+    ASB --> Inventory[InventoryService Worker]
+```
