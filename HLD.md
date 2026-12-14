@@ -1,0 +1,21 @@
+# HLD: Customer Self-Service Order Cancellation (PROJ-104)
+
+## 1. System Overview & Flow
+1. **Frontend Portal (React)** sends `POST /api/v1/orders/{orderId}/cancel` via **API Gateway (APIM)**.
+2. **Order Service (.NET 8 API)** validates order eligibility (`Status == Paid || Processing`), updates status to `CancellationRequested`, and writes an `OrderCancelledEvent` to its Outbox table.
+3. **Azure Service Bus** broadcasts `OrderCancelledEvent` to subscribed domain consumers.
+4. **Payment Service** processes the refund via Stripe/Razorpay and emits `PaymentRefundedEvent`.
+5. **Inventory Service** releases reserved stock and emits `StockReleasedEvent`.
+6. **Notification Service** sends the cancellation email to the customer.
+
+## 2. Component Catalog & Impact Radius Check
+* **Primary Modified Component:** `OrderService.Api` (Tier-1 Core)
+* **Downstream Impacted Components (Radius: 4 services):**
+  * `PaymentService.Worker` (New topic subscription)
+  * `InventoryService.Worker` (New topic subscription)
+  * `NotificationService.Worker` (New email template)
+  * `CustomerWebPortal` (New "Cancel Order" modal + status badge)
+
+## 3. Architectural Warnings (Automated Catalog Guardrails)
+* ⚠️ **SHARED DATABASE WARNING:** `OrderService.Api` and `ReportingService.Batch` both read/write directly to `OrdersDb.dbo.Orders`. Changing the `Status` enum values without updating `ReportingService` will break nightly reconciliation jobs.
+* ⚠️ **IDEMPOTENCY REQUIREMENT:** `PaymentService.Worker` must check `RefundTransactionId` before calling the payment gateway to prevent duplicate refunds on Service Bus retries.
