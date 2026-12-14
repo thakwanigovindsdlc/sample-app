@@ -76,3 +76,47 @@ Insert event row inside the same SQL transaction as the `Orders` status update:
 * `CancelOrder_WhenStatusIsProcessing_SetsCancellationRequestedAndWritesOutbox`
 * `CancelOrder_WhenStatusIsShipped_ThrowsOrderAlreadyShippedConflict`
 * `CancelOrder_WhenDuplicateIdempotencyKey_ReturnsCached202WithoutDuplicateEvent`
+
+## 1. HLD System Architecture Diagram
+
+```mermaid
+flowchart LR
+    Portal[Customer Web Portal] -->|POST /cancel| APIM[API Gateway]
+    APIM --> OrderAPI[OrderService API]
+    OrderAPI -->|Read and Write| OrdersDB[(OrdersDb)]
+    Reporting[ReportingService Batch] -.->|Shared DB Warning| OrdersDB
+    OrderAPI -->|OrderCancelledEvent| ASB[[Azure Service Bus]]
+    ASB --> Payment[PaymentService Worker]
+    ASB --> Inventory[InventoryService Worker]
+```
+
+## LLD Sequence Flow Diagram
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant Portal as Web Portal
+    participant OrderAPI as OrderService API
+    participant DB as OrdersDb SQL
+    participant Bus as Azure Service Bus
+    participant Pay as PaymentService
+    participant Inv as InventoryService
+
+    Customer->>Portal: Click Cancel Order
+    Portal->>OrderAPI: POST /api/v1/orders/{id}/cancel
+    OrderAPI->>DB: Begin TX Lock and Check Status
+    alt Order Already Shipped
+        DB-->>OrderAPI: Status = Shipped
+        OrderAPI-->>Portal: 409 Conflict Cannot Cancel
+    else Eligible for Cancellation
+        OrderAPI->>DB: Update Status + Insert Outbox Row and Commit
+        OrderAPI-->>Portal: 202 Accepted CancellationRequested
+        DB--)Bus: Outbox Relay publishes OrderCancelledEvent
+        par Parallel Consumers
+            Bus->>Pay: Consume OrderCancelledEvent and Refund
+        and
+            Bus->>Inv: Consume OrderCancelledEvent and Release Stock
+        end
+    end
+```
