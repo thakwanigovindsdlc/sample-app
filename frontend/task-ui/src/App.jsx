@@ -5,6 +5,7 @@ const API = import.meta.env.VITE_API_URL ?? "http://localhost:5251";
 export default function App() {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState(3);
   const [error, setError] = useState("");
 
   async function load() {
@@ -28,7 +29,7 @@ export default function App() {
     await fetch(`${API}/api/tasks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, priority }),
     });
     setTitle("");
     load();
@@ -43,12 +44,21 @@ export default function App() {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="New task"
         />
+        <select
+          aria-label="Priority"
+          value={priority}
+          onChange={(e) => setPriority(Number(e.target.value))}
+        >
+          {[1, 2, 3, 4, 5].map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
+        </select>
         <button type="submit">Add</button>
       </form>
       {error && <p style={{ color: "crimson" }}>{error}</p>}
       <ul>
         {tasks.map((t) => (
-          <li key={t.id}>{t.title}</li>
+          <li key={t.id}>{t.title} (priority {t.priority})</li>
         ))}
       </ul>
     </div>
