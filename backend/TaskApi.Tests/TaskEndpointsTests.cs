@@ -52,4 +52,11 @@ public class TaskEndpointsTests : IDisposable
         var tasks = await _client.GetFromJsonAsync<List<TaskItem>>("/api/tasks");
         Assert.Equal(new[] { "high", "low" }, tasks!.Select(t => t.Title));
     }
+
+    [Fact]
+    public async Task Rejects_a_title_over_200_characters()
+    {
+        var response = await _client.PostAsJsonAsync("/api/tasks", new { title = new string('a', 201) });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
