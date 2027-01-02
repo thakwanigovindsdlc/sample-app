@@ -98,3 +98,18 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+      - name: Fail on New SonarQube Issues
+        if: github.event_name == 'pull_request'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          sleep 10
+          RESPONSE=$(curl -s -u "$SONAR_TOKEN:" \
+            "https://sonarcloud.io{{ github.event.pull_request.number }}&metricKeys=new_violations")
+          NEW_ISSUES=$(echo "$RESPONSE" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const m=(d.component?.measures||[]).find(x=>x.metric==='new_violations'); const p=(m?.periods||[])[0]; console.log(p ? p.value : 0);")
+          echo "New SonarQube issues on PR #${{ github.event.pull_request.number }}: $NEW_ISSUES"
+          if [ "$NEW_ISSUES" -gt 0 ]; then
+            echo "::error::Quality gate failed: $NEW_ISSUES new SonarQube issue(s) found."
+            exit 1
+          fi
