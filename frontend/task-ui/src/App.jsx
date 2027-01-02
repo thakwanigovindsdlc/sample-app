@@ -53,7 +53,7 @@ export default function App() {
             <option key={p} value={p}>{p}</option>
           ))}
         </select>
-        <button type="submit">Add</button>
+        <button type="submit" disabled={!title.trim()}>Add</button>
       </form>
       {error && <p style={{ color: "crimson" }}>{error}</p>}
       <ul>
