@@ -87,10 +87,8 @@ jobs:
         working-directory: frontend/task-ui
         run: |
           npm install
-          if [ -n "$(find src -name '*.test.*' 2>/dev/null)" ]; then
-            npm install --no-save vitest jsdom @vitest/coverage-v8
-            npx vitest run --coverage --coverage.reporter=lcov
-          fi
+          npm install --no-save @vitest/coverage-v8
+          npm test --if-present -- --run --coverage --coverage.reporter=lcov --passWithNoTests
 
       - name: End SonarQube Analysis
         env:
