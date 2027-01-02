@@ -106,11 +106,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           sleep 10
-          RESPONSE=$(curl -sS -G -u "$SONAR_TOKEN:" "https://sonarcloud.io" \
+          API_PATH="/api/measures/component"
+          RESPONSE=$(curl -sS -G -u "$SONAR_TOKEN:" "https://sonarcloud.io${API_PATH}" \
             --data-urlencode "component=thakwanigovindsdlc_sample-app" \
             --data-urlencode "pullRequest=$PR_NUMBER" \
             --data-urlencode "metricKeys=new_violations")
-          NEW_ISSUES=$(echo "$RESPONSE" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const m=(d.component?.measures||[]).find(x=>x.metric==='new_violations'); const p=(m?.periods||[])[0]; console.log(p ? p.value : 0);")
+          NEW_ISSUES=$(echo "$RESPONSE" | node -e "const raw=require('fs').readFileSync(0,'utf8'); if(!raw){console.error('Empty response from SonarQube API'); process.exit(1);} const d=JSON.parse(raw); const m=(d.component?.measures||[]).find(x=>x.metric==='new_violations'); const p=(m?.periods||[])[0]; console.log(p ? p.value : 0);")
           echo "New SonarQube issues on PR #${PR_NUMBER}: $NEW_ISSUES"
           if [ "$NEW_ISSUES" -gt 0 ]; then
             echo "::error::Quality gate failed: $NEW_ISSUES new SonarQube issue(s) found."
