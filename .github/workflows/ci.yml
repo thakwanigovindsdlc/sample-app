@@ -68,13 +68,28 @@ jobs:
             /o:"thakwanigovindsdlc" \
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.host.url="https://sonarcloud.io" \
-            /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/dist/**,**/build/**"
+            /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/dist/**,**/build/**" \
+            /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
+            /d:sonar.javascript.lcov.reportPaths="frontend/task-ui/coverage/lcov.info"
 
-      - name: Build and Test Backend
+      - name: Build and Test Backend with Coverage
         run: |
           dotnet build backend/TaskApi --no-incremental
           if [ -n "$(find backend/TaskApi.Tests -name '*.csproj' 2>/dev/null)" ]; then
-            dotnet test backend/TaskApi.Tests --no-build
+            dotnet add backend/TaskApi.Tests package coverlet.collector || true
+            dotnet test backend/TaskApi.Tests \
+              --collect:"XPlat Code Coverage" \
+              --results-directory ./TestResults \
+              -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+          fi
+
+      - name: Test Frontend with Coverage
+        working-directory: frontend/task-ui
+        run: |
+          npm install
+          if [ -n "$(find src -name '*.test.*' 2>/dev/null)" ]; then
+            npm install --no-save vitest jsdom @vitest/coverage-v8
+            npx vitest run --coverage --coverage.reporter=lcov
           fi
 
       - name: End SonarQube Analysis
