@@ -32,4 +32,9 @@ describe("App", () => {
       ),
     );
   });
+
+  it("disables Add until a title is typed", () => {
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Add" }).disabled).toBe(true);
+  });
 });

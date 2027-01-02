@@ -16,8 +16,8 @@ app.MapGet("/api/tasks", async (AppDb db) =>
 
 app.MapPost("/api/tasks", async (AppDb db, TaskItem task) =>
 {
-    if (string.IsNullOrWhiteSpace(task.Title) || task.Priority is < 1 or > 5)
-        return Results.BadRequest("Title is required and priority must be 1 to 5.");
+    if (string.IsNullOrWhiteSpace(task.Title) || task.Title.Length > 200 || task.Priority is < 1 or > 5)
+        return Results.BadRequest("Title is required (max 200 characters) and priority must be 1 to 5.");
 
     db.Tasks.Add(task);
     await db.SaveChangesAsync();
