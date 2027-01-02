@@ -25,7 +25,7 @@ export default function App() {
   async function addTask(e) {
     e.preventDefault();
     if (!title.trim()) return;
-    await fetch(`${API}/api/tasks`, {
+    await fetch(`${API}/api2/tasks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
