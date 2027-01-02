@@ -87,7 +87,10 @@ jobs:
         working-directory: frontend/task-ui
         run: |
           npm install
-          npm install --no-save @vitest/coverage-v8
+          VITEST_VER=$(node -p "require('./node_modules/vitest/package.json').version" 2>/dev/null || echo "")
+          if [ -n "$VITEST_VER" ]; then
+            npm install --no-save "@vitest/coverage-v8@$VITEST_VER"
+          fi
           npm test --if-present -- --run --coverage --coverage.reporter=lcov --passWithNoTests
 
       - name: End SonarQube Analysis
