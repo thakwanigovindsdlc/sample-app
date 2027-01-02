@@ -13,7 +13,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210234651_InitialCreate";
+    public override string LastMigrationId => "20261230000000_AddPriorityToTasks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.Property<bool>("IsDone")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Priority")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Title")
