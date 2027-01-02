@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Generated PRs must include API tests
+        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('backend/TaskApi.Tests/*.csproj') == ''
+        run: exit 1  
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '11.0.x'
@@ -26,6 +29,9 @@ jobs:
         working-directory: frontend/task-ui
     steps:
       - uses: actions/checkout@v5
+      - name: Generated PRs must include front end tests
+        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('frontend/task-ui/src/**/*.test.jsx') == ''
+        run: exit 1  
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
