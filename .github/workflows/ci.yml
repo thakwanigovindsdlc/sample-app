@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -12,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Generated PRs must include API tests
-        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('backend/TaskApi.Tests/*.csproj') == ''
-        run: exit 1  
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '11.0.x'
+      - name: Generated PRs must include API tests
+        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('backend/TaskApi.Tests/*.csproj') == ''
+        run: exit 1
       - run: dotnet build backend/TaskApi
       - if: hashFiles('backend/TaskApi.Tests/*.csproj') != ''
         run: dotnet test backend/TaskApi.Tests
@@ -29,12 +31,54 @@ jobs:
         working-directory: frontend/task-ui
     steps:
       - uses: actions/checkout@v5
-      - name: Generated PRs must include front end tests
-        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('frontend/task-ui/src/**/*.test.jsx') == ''
-        run: exit 1  
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Generated PRs must include front end tests
+        if: startsWith(github.head_ref, 'feature/code-gen-') && hashFiles('frontend/task-ui/src/**/*.test.jsx') == ''
+        run: exit 1
       - run: npm install
       - run: npm run build
       - run: npm test --if-present
+
+  sonar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install SonarScanner for .NET
+        run: dotnet tool install --global dotnet-sonarscanner
+
+      - name: Begin SonarQube Analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin \
+            /k:"thakwanigovindsdlc_sample-app" \
+            /o:"thakwanigovindsdlc" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/dist/**,**/build/**"
+
+      - name: Build and Test Backend
+        run: |
+          dotnet build backend/TaskApi --no-incremental
+          if [ -n "$(find backend/TaskApi.Tests -name '*.csproj' 2>/dev/null)" ]; then
+            dotnet test backend/TaskApi.Tests --no-build
+          fi
+
+      - name: End SonarQube Analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
