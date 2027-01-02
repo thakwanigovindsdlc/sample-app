@@ -113,13 +113,17 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          NEW_ISSUES=$(curl -fsS -G -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/issues/search" \
+          RESPONSE=$(curl -fsS -G -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/issues/search" \
             --data-urlencode "componentKeys=thakwanigovindsdlc_sample-app" \
             --data-urlencode "pullRequest=$PR_NUMBER" \
             --data-urlencode "resolved=false" \
-            --data-urlencode "ps=1" | jq -e '.total')
-          echo "Open SonarQube issues on PR #${PR_NUMBER}: $NEW_ISSUES"
-          if [ "$NEW_ISSUES" -gt 0 ]; then
-            echo "::error::$NEW_ISSUES SonarQube issue(s) found on this PR."
+            --data-urlencode "ps=100")
+          TOTAL=$(echo "$RESPONSE" | jq -e '.total')
+          echo "Open SonarQube issues on PR #${PR_NUMBER}: $TOTAL"
+          # One error per issue: shown in the log and on the PR, with file, line, rule and message
+          echo "$RESPONSE" | jq -r '.issues[] | (.component | sub("^[^:]*:"; "")) as $file
+            | "::error file=\($file),line=\(.line // 1),title=Sonar \(.rule)::\($file):\(.line // 1) \(.message | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"))"'
+          if [ "$TOTAL" -gt 0 ]; then
+            echo "::error::$TOTAL SonarQube issue(s) found on this PR."
             exit 1
           fi
